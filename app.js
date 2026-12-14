@@ -40,14 +40,14 @@ const flags=[
 const months='January February March April May June July August September October November December'.split(' ')
 const shortM=months.map(a=>a.slice(0,3))
 function date(s,short=false){
- const lookup={'13.12.26':short?'Dec 13, 2026':'Dec 13, 2026','02–07.2026':'Feb–Jul 2026','12.25–11.26':'Dec 2025–Nov 2026','2022–06.2026':'2022–Jun 2026','2010–24':'2010–2024'}
+ const lookup={'14.12.26':'Dec 14, 2026','13.12.26':short?'Dec 13, 2026':'Dec 13, 2026','02–07.2026':'Feb–Jul 2026','12.25–11.26':'Dec 2025–Nov 2026','2022–06.2026':'2022–Jun 2026','2010–24':'2010–2024'}
  if(lookup[s])return lookup[s]
  if(/^\d{2}\.\d{4}$/.test(s))return shortM[+s.slice(0,2)-1]+' '+s.slice(-4)
  if(!/^\d{4}-\d{2}$/.test(s))return s
  const i=+s.slice(-2)-1
  return short?shortM[i]+' ’'+s.slice(2,4):months[i]+' '+s.slice(0,4)
 }
-const csvDate=s=>/^\d{4}-\d{2}$/.test(s)?s:s==='13.12.26'?'2026-12-13':date(s)
+const csvDate=s=>/^\d{4}-\d{2}$/.test(s)?s:s==='14.12.26'?'2026-12-14':s==='13.12.26'?'2026-12-13':date(s)
 const miniDate=s=>/^\d{4}-\d{2}$/.test(s)?shortM[+s.slice(-2)-1]+' '+s.slice(0,4):date(s,true)
 const fval=(m,n,mini=false)=>`${m.approx?'≈':''}${f(n,m.decimal??2,mini?0:m.decimal??0)}${m.pct?'%':m.ratio?'×':''}`
 const unroll=str=>[...new Set(str.split(' ').filter(Boolean))]
@@ -57,7 +57,7 @@ const seg=(id,items,val)=>`<div class="seg" id="${id}">${items.map(([a,b,c])=>`<
 const select=(id,opts,val,label)=>`<div class="sel"><select id="${id}" aria-label="${label}">${opts.map(([k,a])=>`<option value="${k}" ${val==k?'selected':''}>${clean(a)}</option>`).join('')}</select>${ic('down',16)}</div>`
 const act=(id,desc,icon)=>`<button id="${id}" class="icon" title="${desc}" aria-label="${desc}">${ic(icon,20)}</button>`
 const refs=(ids,name)=>`<button class="source" data-refs="${ids}">${ic('book',17)}<span>${name||unroll(ids).map(k=>sources[k].title.split(' · ')[0]).filter((s,i,a)=>a.indexOf(s)===i).slice(0,2).join(' · ')}</span></button>`
-const lead=(s,sub)=>`<div class="topline"><h1>${s}</h1>${sub||`<span class="stamp">${ic('calendar')}Data as of Dec 13, 2026</span>`}</div>`
+const lead=(s,sub)=>`<div class="topline"><h1>${s}</h1>${sub||`<span class="stamp">${ic('calendar')}Data as of Dec 14, 2026</span>`}</div>`
 function download(name,rows,original=false){
  let csv=rows.map(rec=>rec.map(v=>{let s=v==null?'':String(v)
 
@@ -107,7 +107,7 @@ function spark(m,r){
  }).join('')}</svg>`
 }
 function pickMenu(list){
- return list.map(id=>{const m=library[id],rows=rowsFor(m),r=rows[id===key&&m.choices?pos:m.first??rows.length-1],sfx=m.key==='private'||m.key==='rd'||m.key==='vc'?'B':m.key==='robots'?'k':''
+ return list.map(id=>{if(id==='deepseek')return releaseMenu();const m=library[id],rows=rowsFor(m),r=rows[id===key&&m.choices?pos:m.first??rows.length-1],sfx=m.key==='private'||m.key==='rd'||m.key==='vc'?'B':m.key==='robots'?'k':''
  const stamp=miniDate(raw[r[3]][2])
  const mini=v=>m.key==='rd'&&v>=1000?'$'+f(v/1000,3)+'T':(sfx==='B'?'$':'')+fval(m,v,true)+sfx
  return `<button class="metric" data-metric="${id}" aria-pressed="${id===key}"><span class="ministat"><strong>${m.short}</strong><span>${tag(0,mini(r[1]))}${tag(1,mini(r[2]))}</span></span><span class="minigraph">${spark(m,r)}<small>${stamp}</small></span></button>`
@@ -116,7 +116,7 @@ function pickMenu(list){
 function metricSearch(){
  modal('Choose a metric',`<div class="search">${ic('search')}<input type="search" id="lookup" autocomplete="off" placeholder="Try robots or chips" aria-label="Find a metric"></div><div id="matches"></div>`)
  const go=()=>{const q=norm($('lookup').value)
- const matches=themes.slice(1).sort((a,b)=>Number(b[0]===theme)-Number(a[0]===theme)).map(([id,t,icon,l])=>{let data=l.split(' ').filter(k=>norm([t,library[k].short,library[k].title,library[k].unit,sourceLabel(library[k])].join(' ')).includes(q));return !data.length?'':`<h3 class="group">${t}</h3>`+pickMenu(data)}).join('')
+ const matches=themes.slice(1).sort((a,b)=>Number(b[0]===theme)-Number(a[0]===theme)).map(([id,t,icon,l])=>{let data=l.split(' ').filter(k=>norm([t,library[k].short,library[k].title,library[k].unit,...(library[k].names||[]),...(library[k].pair||[]),...(k==='deepseek'?[...flashModels,'1017 1214 October December OSWorld ResearchMath']:[]),sourceLabel(library[k])].join(' ')).includes(q));return !data.length?'':`<h3 class="group">${t}</h3>`+pickMenu(data)}).join('')
  html('matches',matches||'<p class="empty">No matches. Try another search.</p>')}
  $('lookup').oninput=go;go();if(matchMedia('(min-width:961px)').matches)$('lookup').focus()
 }
@@ -127,7 +127,7 @@ function choose(id,group){
 }
 function compare(){
  let m=mNow(),t=themes.find(a=>a[0]===theme)
- html('main',lead('The AI race: US vs. China')+`<div class="filters" id="cats">${themes.map(([id,n,icon,l])=>`<button class="chip" data-cat="${id}" aria-pressed="${theme===id}">${ic(icon)}${n}</button>`).join('')}</div>
+ html('main',lead('The AI race: US vs. China',releaseNav())+`<div class="filters" id="cats">${themes.map(([id,n,icon,l])=>`<button class="chip" data-cat="${id}" aria-pressed="${theme===id}">${ic(icon)}${n}</button>`).join('')}</div>
  <div class="dashboard">
  <div class="primary">
  <button class="picker soft" data-search="1"><span>${ic('sliders')}${m.short}</span>Choose ${ic('down')}</button>
@@ -140,6 +140,7 @@ function compare(){
  renderAnalysis()
 }
 function renderMain(){
+ if(key==='deepseek')return flashChart()
  const m=mNow(),single=isSingle(m),rows=rowsFor(m)
  viewRows=limit?rows.slice(-limit):rows
  if(pos===undefined||pos>=viewRows.length)pos=m.first??viewRows.length-1
@@ -175,6 +176,7 @@ function showPos(j,marker=true,commit=true){
  $('time').textContent=date(r[0])
  }
  if($('rowDate'))$('rowDate').textContent=' · '+date(r[0])
+ if(key==='tests'&&document.querySelector('.dsRelated a'))document.querySelector('.dsRelated a').href=releaseTarget()
  if(marker&&$('dotGroup'))drawMarks(j)
  if(key==='times'&&$('pair'))$('pair').textContent=raw[r[3]][9].split(' Both dates')[0]
 }
@@ -253,13 +255,112 @@ function paint(){
  el.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){stop();e.preventDefault();showPos(Math.min(n-1,Math.max(0,pos+(e.key==='ArrowRight'?1:-1))))}}
 }
 function renderAnalysis(){
+ if(key==='deepseek')return flashInsight()
  const m=mNow()
  const toggle=key==='downloads'?`<button role="switch" id="exclude" aria-checked="${withoutQ}"><span></span>Exclude Qwen</button>`:''
  const story=withoutQ?'Take Qwen out of the October 2026 sample and the lead flips. US models account for about 66.4% of the remaining downloads and Chinese models for 28.7%.':m.answer
  const action=[m.alt?`<button class="soft" data-alt="${m.alt}">${ic('layers')}${library[m.alt].short}</button>`:'',m.scenario?`<a href="#scenarios/${m.scenario}" class="soft">${ic('sliders')}${m.scenario==='science'?'Choose fields':'Test a 2030 scenario'}</a>`:''].join('')
  html('analysis',`<section class="panel insight"><div class="sBetween"><h2>${m.question}</h2>${toggle}</div>${key==='times'?`<p id="pair" class="selectedPair">${raw[viewRows[pos][3]][9].split(' Both dates')[0]}</p>`:''}<p>${story}</p>${action?`<div class="actions">${action}</div>`:''}<details><summary>How this is calculated${ic('down')}</summary><p>${m.detail}${key==='downloads'?' The switch removes Qwen downloads from every month and recalculates both shares. The US figure is approximate because the source rounds the data. Other countries account for the remainder.':''}</p>${refs(m.ids,'Sources and methods')}</details></section>`)
+ if(infoByMetric[key])$('analysis').querySelector('.insight').insertAdjacentHTML('beforeend',relatedRelease())
  if($('exclude'))$('exclude').onclick=()=>{stop();withoutQ=!withoutQ;pos=undefined;renderMain();renderAnalysis();refreshMetrics();$('exclude').focus({preventScroll:true})}
 }
+
+const flashURL='#compare/models/deepseek'
+const one=v=>f(v,1,1)
+function releaseMenu(){
+ const i=key==='deepseek'?pos:library.deepseek.first
+ const r=flashRows[i]
+ return `<button class="metric" data-metric="deepseek" aria-pressed="${key==='deepseek'}"><span class="ministat"><strong>DeepSeek Flash 1214</strong><span class="dsSmall">5 tests · 6 models</span></span><span class="minigraph"><strong class="cn dsChange">+${one(r.delta)} pts</strong><small>${['Terminal','Science','SWE-sweep','OSWorld','Math'][i]}</small></span></button>`
+}
+function releaseNav(){
+ if(key==='deepseek' || !(theme==='key'||theme==='models'))return ''
+ return `<a class="stamp updateLink" href="${flashURL}">${ic('calendar')}Dec 14, 2026 <span>DeepSeek Flash 1214 →</span></a>`
+}
+function flashPrices(){
+ const get=label=>flashRecords.get(flashModels[0]+' · '+label)[4]
+ return `<details><summary>API prices and limits${ic('down')}</summary>
+ <p>The <code>deepseek-flash</code> API now serves Flash 1214 at the same token rates. It accepts a ${get('Context window')}M-token context and supports up to ${get('Maximum output')}K output tokens.</p>
+ <table class="rateTable"><thead><tr><th>Per 1M tokens</th><th class="num">Off-peak</th><th class="num">Peak</th></tr></thead><tbody>
+ ${['Cached input','Uncached input','Output'].map(t=>`<tr><td>${t}</td>${['off-peak','peak'].map(p=>`<td class="num">$${f(get(t+' · '+p),3,2)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+ <p>Peak hours are 01:00–04:00 and 06:00–10:00 UTC on weekdays, excluding Chinese public holidays. Artificial Analysis measured $0.60 per task for Flash 1017 Max. The cost per task for 1214 depends on how many tokens it uses.</p>
+ ${refs('D19 D20','Pricing and task costs')}</details>`
+}
+function flashInsight(){
+ const m=library.deepseek
+ const [title,answer]=m.insights[pos]
+ html('analysis',`<section class="panel insight"><h2>${title}</h2><p>${answer}</p>
+ <p>DeepSeek used Claude Code for Flash 1214’s coding tests. Artificial Analysis ran the terminal tests with a different tool, mini-swe-agent. You can compare those results separately.</p>
+ <div class="actions"><a href="#compare/models/tests${pos<=1?'/'+flashKeys[pos]:''}" class="soft">${ic('bars')}Independent tests</a><a href="#compare/models/quality" class="soft">${ic('layers')}Model rankings</a></div>
+ <details><summary>What changed in Flash 1214?${ic('down')}</summary>
+ <p>DeepSeek trained the model on NVIDIA and Ascend 950DT GPUs and released the weights under the MIT license. It reports that running tool calls in parallel cut waiting time even though the model generated about as much text as before.</p>
+ <p>As of December 14, Artificial Analysis and Epoch AI still listed the October release. Its scores of 32 and 159 respectively apply only to Flash 1017.</p>${refs('D17 D18 D20 M12','Release notes and independent scores')}</details>
+ ${flashPrices()}
+ <details><summary>How to read these scores${ic('down')}</summary><p>${m.detail} Blue marks US models and red marks Chinese models. THU-ResearchMath uses 65 private problems from Tsinghua University.</p>${refs(m.ids,'Sources and methods')}</details></section>`)
+}
+function flashChart(){
+ const m=library.deepseek
+ const current=m.rows[pos], [dec,oct]=current.scores
+ const table=mode==='table'
+ const chart=current.scores.map((value,i)=>({value,i})).sort((a,b)=>b.value-a.value).map(({value,i})=>{
+  const country=i>=4?0:1
+  const label=flashModels[i].replace('V4.1 ','')
+  return `<div class="dsRow${i===0?' focusModel':''}"><span class="dsName">${flags[country]}<span class="dsCountry">${labels[country]} </span>${label}</span><span class="dsTrack"><i style="width:${value}%;background:${colors[country]}"></i></span><b class="${keys[country]}">${one(value)}</b></div>`
+ }).join('')
+ const changes=`<div class="dsTable"><table><thead><tr><th>Benchmark</th><th class="num">1017</th><th class="num">1214</th><th class="num">Gain</th></tr></thead>
+ <tbody>${m.rows.map(({name,scores,delta},i)=>`<tr class="${i===pos?'activeTest':''}"><td><button class="link" data-test="${i}">${name}</button></td><td class="num">${one(scores[1])}</td><td class="num cn">${one(scores[0])}</td><td class="num"><b>+${one(delta)}</b></td></tr>`).join('')}</tbody></table></div>`
+ html('chart',`<div class="chartHead"><div><div class="row"><h2>${m.title}</h2>${act('help','About this release','info')}</div>
+ <div class="meta unit">DeepSeek’s tests · Dec 14, 2026</div></div></div>
+ <div class="dsTools">${select('choice',flashTests.map((s,i)=>[i,s]),pos,'Choose a benchmark')}${seg('view',[['bars','Compare models','Models'],['table','October to December','Gains']],mode)}</div>
+ <div class="stats dsStats" id="stats" aria-live="polite">
+ <div class="stat"><label>Oct 17 · 1017</label><b>${one(oct)}</b></div>
+ <div class="stat"><label>Dec 14 · 1214</label><b class="cn">${one(dec)}</b></div>
+ <div class="stat diff"><label>Gain</label><b>+${one(current.delta)} pts</b></div></div>
+ <div class="dsPlot" aria-label="${table?'Flash scores by release':current.name}">${table?changes:chart}</div>
+ <div class="meta dsCaption">${table?'Select a test to compare all six models.':'Scores out of 100 · Test settings may vary by model.'}</div>
+ <div class="sourceRow">${refs('D17 D18','Source · DeepSeek model card')}<div class="row">${act('csv','Download all five benchmarks as CSV','download')}</div></div>`)
+ $('help').classList.add('small')
+ $('help').onclick=()=>modal(m.title,`<p>${m.detail}</p>${listRefs('D17 D18 D6 D7')}`)
+ const switchTest=(i,toChart=false)=>{
+  if(toChart)mode='bars'
+  pos=i
+  history.replaceState(null,'',flashURL+'/'+flashKeys[pos])
+  flashChart();flashInsight();refreshMetrics()
+  $('choice').focus({preventScroll:true})
+ }
+ $('choice').onchange=e=>switchTest(+e.target.value)
+ $('view').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return
+  mode=b.dataset.seg;flashChart()
+  $('view').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+ }
+ $('chart').querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>switchTest(+b.dataset.test,true))
+ $('csv').onclick=()=>download('DeepSeek-Flash-1214-benchmarks',[['Benchmark',...flashModels,'1214 minus 1017 (points)','Unit','Reported by','Date','URL','Notes'],...m.rows.map(r=>[r.name,...r.scores,r.delta,'points out of 100','DeepSeek','2026-12-14',sources.D17.url,flashRecords.get(flashModels[0]+' · '+r.name)[9]])])
+}
+const flashKeys=['terminal','science','swe','osworld','math']
+
+
+
+const infoByMetric={
+ quality:['D4 D20','Artificial Analysis still lists Flash 1017 Max at 32 points. It had no entry for the December release when I checked.'],
+ open:['D17 D20','DeepSeek released Flash 1214 under the MIT license. Artificial Analysis had no score for it on December 14.'],
+ tests:['D17 D6 D7','DeepSeek tested Flash 1214 with Claude Code on coding tasks. Artificial Analysis uses mini-swe-agent for the terminal tests here.'],
+ eci:['D17 M12','Epoch’s 159 points belong to Flash 1017. I found no ECI score for Flash 1214 as of December 14.'],
+ gdp:['D17 D10','Flash 1214’s OSWorld score measures computer use. GDPval-AA judges work products and has no score for this release.'],
+ compute:['D18','DeepSeek used both NVIDIA and Ascend 950DT GPUs for Flash 1214. It did not disclose their shares of the training run, so this release provides no new national estimate.'],
+ deployed:['D18','DeepSeek used both NVIDIA and Ascend 950DT GPUs for Flash 1214. The announcement gives no chip counts or installation locations.']
+}
+function releaseTarget(){
+ if(key==='tests'&&pos>=4)return flashURL+'/'+flashKeys[pos-4]
+ if(key==='gdp')return flashURL+'/osworld'
+ return flashURL
+}
+function relatedRelease(){
+ const info=infoByMetric[key]
+ if(!info)return ''
+ return `<div class="dsRelated"><a class="link" href="${releaseTarget()}">DeepSeek Flash 1214 →</a><p>${info[1]}</p>${refs(info[0],'Check sources')}</div>`
+}
+
+
 function burger(flag){
  $('nav').classList.toggle('open',flag);$('menu').setAttribute('aria-expanded',String(flag));html('menu',ic(flag?'close':'menu',22))
 }
@@ -268,12 +369,14 @@ burger(false);html('dl',ic('download'))
 function goTo(h){if(location.hash==='#'+h)route();else location.hash=h}
 function route(){
  stop();$('dialog').close();burger(false)
- const [p,id,k]=location.hash.slice(1).split('/'),change=page!==p
+ const [p,id,k,task]=location.hash.slice(1).split('/'),change=page!==p
  page=['scenarios','sources','method'].includes(p)?p:'compare'
  document.querySelectorAll('nav a').forEach(el=>{if(el.hash==='#'+page)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
  if(page==='compare'){
  const t=themes.find(a=>a[0]===id)||themes[0];theme=t[0];key=t[3].split(' ').includes(k)?k:t[3].split(' ')[0]
  pos=mNow().choices?mNow().first??0:mNow().rows.length-1
+ if(key==='deepseek'&&flashKeys.includes(task))pos=flashKeys.indexOf(task)
+ if(key==='tests'&&['terminal','science'].includes(task))pos=task==='terminal'?4:5
  limit=0;withoutQ=false;mode=isSingle(mNow())?'bars':'line';compare()
  }else if(page==='scenarios'){scen=['compute','robots','science','energy'].includes(id)?id:'robots';scenarios()}
  else if(page==='sources'){dataView=['data','refs','audit'].includes(id)?id:'refs';sourcesPage()}
@@ -395,7 +498,7 @@ function simLine(path,obs,ratio){
 function sourcesPage(){
  const isData=dataView==='data',isAudit=dataView==='audit'
  html('main',lead('Data & sources')+`<div class="filters">${[['refs','Sources','book',Object.keys(sources).length],['data','Data','table',raw.length],['audit','Evidence check','doc',audit.length]].map(([k,t,i,n])=>`<a href="#sources/${k}" class="chip" aria-pressed="${k===dataView}">${ic(i)}${t} · ${n}</a>`).join('')}</div>
- <section class="panel ledger"><h2>${isData?'Data by metric':isAudit?'How strong is the evidence?':'Source directory'}</h2><p class="pageSub">${isData?'Select a source code to check a figure. A dash means the source provides no value for that country or period.':isAudit?'Of 25 references checked across 13 findings, 18 support a finding directly and seven offer partial support. Ten findings rely on a single underlying dataset.':'Each entry links to the original publication and tells you where to find the figures. Several publications may draw on the same dataset.'}</p>
+ <section class="panel ledger"><h2>${isData?'Data by metric':isAudit?'How strong is the evidence?':'Source directory'}</h2><p class="pageSub">${isData?'Select a source code to check a figure. A dash means the source provides no value for that country or period.':isAudit?'Of 27 source links across 14 findings, 19 support a finding directly and eight offer partial support. Eleven findings rely on a single underlying dataset.':'Each entry links to the original publication and tells you where to find the figures. Several publications may draw on the same dataset.'}</p>
  <div class="dbTools"><div class="search">${ic('search')}<input type="search" id="query" placeholder="${isAudit?'Search findings':'Search by name or source code'}" aria-label="Search"></div>
  ${isData?select('category',[['','All topics'],...[...new Set(raw.map(r=>r[0]))].map(t=>[t,t])],'','Topic'):!isAudit?select('category',[['','All sources'],...([...new Set(Object.values(sources).map(s=>s.origin))].sort((a,b)=>a.localeCompare(b,'en')).map(t=>[t,t]))],'','Source'):''}
  <button class="soft" id="export">${ic('download')}Download CSV</button></div>
@@ -432,15 +535,17 @@ function method(){
  <p>The list shows the latest comparable figures. Blue represents the US and red represents China. Hover over the chart or drag the slider to see earlier values. Click a point to keep that date selected. Lines connect observations. When there’s only one date, use the bars or the table.</p>
  <p>For percentages, the gap is in percentage points (pp). For test scores, it’s the difference in points. For amounts and counts, it’s the larger value divided by the smaller one. In the compute access chart, China is the baseline at 1×.</p>
  <h3>Why the dates vary</h3>
- <p>I used the latest comparable figures available on December 13, 2026. Some series go back to 2018. I kept different versions of model benchmarks separate and left missing observations blank. Live rankings may have changed since then.</p>
+ <p>I checked the model results again on December 14, 2026. Some series go back to 2018. I kept different versions of model benchmarks separate and left missing observations blank. Live rankings may have changed since then.</p>
+ <h3>How do new releases affect the rankings?</h3>
+ <p>I keep a developer’s test results separate from independent rankings. For example, <a href="#compare/models/deepseek">DeepSeek’s Flash 1214 comparison</a> uses six models selected by DeepSeek. The October and December bars compare releases from the same lab. On the country charts, each model must have a result from the evaluator named on the chart.</p>
  <h3>What counts as US or Chinese?</h3>
  <p>For models, I use the developer’s location. For papers, I use the authors’ institutional affiliations. Robots count where factories install them. Education and employment appear separately. A founder’s background tells you little about who controls a company. Page 20 of the report looks at ownership.</p>
  <h3>How sensitive is the result?</h3>
  <p>Try changing the <a href="#scenarios/science">way you count papers</a>, excluding Qwen from <a href="#compare/use/downloads">model downloads</a> or comparing <a href="#compare/industry/robots">new robot installations</a> with <a href="#compare/industry/density">robots per worker</a>. A change in the leader tells you which part of the comparison matters.</p>
  <p>These indicators describe activity. They can’t establish how much of a change AI caused. The 2030 scenarios show what would follow from the assumptions you choose.</p></div>
  <aside class="panel prose"><h2>Check the numbers</h2>
- <div class="methodLinks"><a href="#sources/data">285 observations</a><a href="#sources">120 source entries</a><a href="#sources/audit">13 findings reviewed</a><a href="#scenarios">2030 scenarios</a></div>
- <a href="US-China-AI.pdf?v=2" class="soft" download>${ic('download')}Full report · 24 pages</a>
+ <div class="methodLinks"><a href="#sources/data">${raw.length} observations</a><a href="#sources">${Object.keys(sources).length} source entries</a><a href="#sources/audit">${audit.length} findings reviewed</a><a href="#scenarios">2030 scenarios</a></div>
+ <a href="US-China-AI.pdf?v=1214" class="soft" download>${ic('download')}Full report · 25 pages</a>
  <h3>Design references</h3><div class="methodLinks"><a href="https://ourworldindata.org/redesigning-our-interactive-data-visualizations" target="_blank" rel="noopener">Our World in Data</a><a href="https://hai.stanford.edu/ai-index/global-vibrancy-tool" target="_blank" rel="noopener">Stanford Global AI Vibrancy Tool</a><a href="https://oecd.ai/en/ai-index/simulator" target="_blank" rel="noopener">OECD.AI Index Simulator</a></div></aside></div>`)
 }
 route()

@@ -301,3 +301,58 @@ input[type=checkbox],input[type=radio]{flex-shrink:0;accent-color:var(--blue);wi
 @media(max-width:420px){.minigraph small{white-space:normal}}
 @media(max-width:355px){.byline{font-size:.88rem}.head{gap:7px}.pdf{font-size:.77rem}}
 
+
+/* Model release comparison */
+.updateLink span{color:var(--blue);font-weight:600;letter-spacing:-.02em}
+.updateLink:hover span{text-decoration:underline;text-underline-offset:3px}
+.dsSmall{font-size:.84rem;color:var(--muted)}
+.dsChange{font-size:1rem;letter-spacing:-.03em}
+.dsTools{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:20px;flex-wrap:wrap}
+.dsTools .seg button{padding:5px 13px;font-size:.875rem;letter-spacing:-.01em}
+.dsTools select{width:100%;font-weight:600}
+.dsStats{margin:21px 0 15px}
+.dsStats .stat:first-child b{color:#4b5668}
+.dsPlot{border-top:1px solid var(--grid);padding-top:10px}
+.dsRow{display:grid;grid-template-columns:198px 1fr 46px;align-items:center;gap:12px;font-size:.9rem;letter-spacing:-.017em;min-height:37px}
+.dsName{display:flex;gap:9px;align-items:center}
+.dsName .flag{width:20px;flex-shrink:0}
+.dsCountry{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}
+.dsRow b{text-align:right;font-size:.96rem}
+.dsTrack{background:#f1f3f7;height:12px;border-radius:4px;overflow:hidden}
+.dsTrack i{display:block;height:100%;border-radius:4px}
+.dsRow:not(.focusModel) .dsTrack i{opacity:.68}
+.focusModel .dsName{font-weight:700}
+.focusModel .dsTrack{height:15px}
+.dsCaption{margin:10px 0 16px;font-size:.83rem}
+.dsTable td,.dsTable th,.rateTable td,.rateTable th{padding:10px 7px;vertical-align:middle}
+.dsTable td button{text-align:left}
+.dsTable .activeTest td{background:#f4f7fc}
+.dsTable .num,.rateTable .num{white-space:nowrap;letter-spacing:-.01em}
+.dsRelated{border-top:1px solid var(--grid);margin-top:15px;padding-top:14px;font-size:.92rem}
+.dsRelated p{margin:5px 0}
+.dsRelated a{font-weight:600}
+#analysis details .source{margin-bottom:6px}
+@media(min-width:671px) and (max-width:825px){.topline:has(.updateLink){flex-wrap:wrap;gap:6px}.updateLink{font-size:.85rem}}
+@media(max-width:670px){
+ .dsStats .stat label{white-space:nowrap;letter-spacing:-.04em;font-size:.79rem}
+ .dsTools{margin-top:13px;gap:9px}
+ .dsTools .sel{flex:1 1 270px}
+ .dsRow{grid-template-columns:1fr auto;gap:4px 10px;padding-block:6px;min-height:39px;font-size:.86rem}
+ .dsRow b{font-size:.89rem;grid-column:2;grid-row:1}
+ .dsTrack,.focusModel .dsTrack{grid-column:1/-1;height:7px}
+ .dsTable td,.dsTable th,.rateTable td,.rateTable th{padding:10px 4px;font-size:.785rem}
+ .dsTable td:first-child{text-wrap:pretty;overflow-wrap:anywhere}
+ .dsCaption{font-size:.81rem}
+ .dsName .flag{width:17px}
+ .dsStats{margin:15px 0 12px}
+ .dsStats .stat{padding-inline:3px}.dsStats .stat:first-child{padding-left:0}
+ .dsTools .seg button{padding:4px 12px;font-size:.82rem}
+ .dsStats .stat.diff{padding-right:0}
+}
+@media(max-width:375px){
+ .dsTools select{font-size:.81rem!important;padding-left:9px}
+ .dsStats .stat label{font-size:.72rem}
+ .updateLink{gap:5px;font-size:.78rem}
+ .dsTable td,.dsTable th{padding:10px 3px;font-size:.72rem}
+}
+

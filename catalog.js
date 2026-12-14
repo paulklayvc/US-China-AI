@@ -1,7 +1,7 @@
 'use strict';
 const themes=[
  ['key','Overview','grid','downloads quality rd robots top compute'],
- ['models','Models','layers','quality eci times open tests gdp releases'],
+ ['models','Models','layers','quality deepseek eci times open tests gdp releases'],
  ['science','Research','flask','top impact authors college patent patentsBio'],
  ['compute','Compute','chip','compute deployed power energy chips'],
  ['money','Capital','wallet','private vc funded rd intensity'],
@@ -36,7 +36,7 @@ add('open','Open weights','Top open-weight models','Artificial Analysis Intellig
 add('tests','Task benchmarks','Performance by task','Share of tasks solved on the selected benchmark','D6 D7 D8 M17 M16',range(191,196),
  'Does the winner change with the task?',
  'Kimi edges out Astra Max on general terminal tasks. Switch to scientific tasks in the terminal and Astra Max leads by 48.6 percentage points.',
- 'The first four tests compare Claude Fable 5.2 with Kimi K3.1 Pro. The two terminal tests compare GPT-6.3 Astra Max with Kimi. The general benchmark has 66 tasks and the science benchmark has 70. The evaluators ran each task three times per model.',{pct:true,choices:true,first:0,names:['Coding · MirrorCode','Math · FrontierMath Tier 4 v2','Assembly from photos · Furniture Assembly','Factual accuracy · SimpleQA Verified','General tasks · Terminal-Bench 4.1','Science tasks · Terminal-Bench-Science'],source:'Epoch AI · Artificial Analysis'})
+ 'The first four tests compare Claude Fable 5.2 with Kimi K3.1 Pro. Artificial Analysis runs the two terminal tests with mini-swe-agent to compare GPT-6.3 Astra Max with Kimi. The general benchmark has 66 tasks and the science benchmark has 70. The evaluators ran each task three times per model.',{pct:true,choices:true,first:0,names:['Coding · MirrorCode','Math · FrontierMath Tier 4 v2','Assembly from photos · Furniture Assembly','Factual accuracy · SimpleQA Verified','General tasks · Terminal-Bench 4.1','Science tasks · Terminal-Bench Science 0.1'],source:'Epoch AI · Artificial Analysis'})
 add('gdp','Office work','Workplace tasks','GDPval-AA v2.1 · Elo rating','D10 D5',[197],
  'Can we tell the models apart on office work?',
  'Claude Opus 5.5 Max scored 1,866 ± 26 and Kimi scored 1,860 ± 27. The intervals overlap, so a six-point gap gives us little reason to favor either model.',
@@ -149,3 +149,28 @@ add('industry','Industry shares','Value added by industry','Share of global valu
  'Where did each country have a head start?',
  'The US has a large share of software publishing and IT services. China stands out in electrical equipment and machinery. The size of those industries helps explain how widely each country can deploy new technology.',
  'Shares are based on value added in current US dollars. The National Science Board’s industry categories can differ from those in the IFR robot data.',{choices:true,first:0,names:range(56,66).map(n=>raw[n][1]),pct:true})
+
+// Keep these observations separate from country leaders and independent test runs.
+const flashTests = ['Terminal-Bench 4.1','Terminal-Bench Science 0.1','SWE-sweep','OSWorld 2.1','THU-ResearchMath']
+const flashModels = ['DeepSeek V4.1 Flash 1214','DeepSeek V4.1 Flash 1017','MiniMax M4','Kimi K3.1 Pro','GPT-6.2 Sol','Claude Opus 5.5']
+const flashRecords = new Map(raw.filter(r=>r[0]==='Model releases').map(r=>[r[1],r]))
+const flashRows=flashTests.map(name=>{
+ const scores=flashModels.map(model=>{
+  const rec=flashRecords.get(model+' · '+name)
+  return rec[3]??rec[4]
+ })
+ return {name,scores,delta:+(scores[0]-scores[1]).toFixed(1)}
+})
+library.deepseek={
+ key:'deepseek',short:'DeepSeek Flash 1214',title:'DeepSeek V4.1 Flash 1214',unit:'Scores out of 100',
+ ids:'D17 D18 D19 D20 D6 D7 M12',source:'DeepSeek',choices:true,first:1,rows:flashRows,names:flashTests,
+ detail:'DeepSeek published all six scores for each test in its December 14 model card. It used Claude Code for Flash 1214’s coding tests. Settings for the other models may differ. The change is the December score minus the October score on the same benchmark version.',
+ insights:[
+  ['How close is Flash to GPT-6.2 Sol?', 'Just 0.4 points separate them. Flash rose from 39.2 to 61.1, while GPT-6.2 Sol scored 61.5. Kimi K3.1 Pro led these six models at 68.2. The October release notes used Terminal-Bench 4.0, so this chart uses DeepSeek’s new comparison on 4.1.'],
+  ['Where did Flash improve the most?', 'Flash gained 35.2 points on science tasks, its biggest jump across the five tests. It passed Kimi and MiniMax in DeepSeek’s table. GPT-6.2 Sol still led Flash by 20.6 points.'],
+  ['Where did Flash finish first?', 'SWE-sweep was the only test where Flash 1214 led all six models. It scored 13.1, ahead of GPT-6.2 Sol at 11.6 and Claude Opus 5.5 at 10.1.'],
+  ['Who leads on desktop tasks?', 'Claude Opus 5.5 scored 87.2 on OSWorld 2.1. Flash improved by 8.4 points, cutting the gap to 3.9. This test measures how well an agent can use a computer.'],
+  ['How far behind is Flash in research math?', 'Flash gained 23 points and finished 20.5 behind GPT-6.2 Sol. Tsinghua University keeps these 65 problems private, which limits independent checks.']
+ ]
+}
+
